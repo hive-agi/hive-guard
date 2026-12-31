@@ -1,3 +1,5 @@
+<img src="doc/art/guard-banner.png" width="100%" alt="hive-guard: a honeycomb shield that lets some arrows through and stops the others">
+
 # hive-guard
 
 Vendor **guard projections** — one `IGuardProjection` per agent harness that has
