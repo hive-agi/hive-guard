@@ -1,0 +1,28 @@
+;; Every ling spawn runs on a model inside the provider x model matrix, or the
+;; operator is asked first. Never a deny: the verdict is :ask.
+;;
+;; CANONICAL COPY for review and tests. What fires is the fenced guard-rule block
+;; in the hive memory entry that states this rule; keep the two identical.
+;;
+;;   :guard/spawn-model-policy -> :pred/spawn-model-off-policy (hive-guard.spawn-model)
+;;
+;; The examples hold whatever the live matrix and config say: the :fires ones
+;; name a model no matrix lists, the :passes ones start no spawn, so a stale or
+;; edited matrix can never make the rule fail its own examples and be dropped.
+[{:rule/id      :guard/spawn-model-policy
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/pred :pred/spawn-model-off-policy}
+  :rule/verdict :ask
+  :rule/examples {:fires  [{:tool/name "mcp__hive__agent"
+                            :tool/input {:command "spawn" :type "ling" :model "spawn-model-guard-example-x"}}
+                           {:tool/name "agent"
+                            :tool/input {:command "batch-spawn"
+                                         :operations [{:type "ling" :model "nosuchvendor:spawn-model-guard-example-y"}]}}
+                           {:tool/name "ling-wave"
+                            :tool/input {:command "dispatch"
+                                         :providers [{:provider "spawn-model-guard-example-vendor"
+                                                      :model "spawn-model-guard-example-z"}]}}]
+                  :passes [{:tool/name "agent" :tool/input {:command "status"}}
+                           {:tool/name "ling-wave" :tool/input {:command "collect" :wave_id "w-1"}}
+                           {:tool/name "Bash" :tool/input {:command "echo spawn"}}]}
+  :rule/reason  "This spawn would run a ling on a model outside the provider x model matrix (hive-guard resources/hive_guard/model_matrix.edn, overlaid by ~/.config/hive-mcp/model-matrix.edn). Plan-billed providers run only their frontier models; usage-billed providers only their cheap allowlist, and only for hive-internal work. The operator decides: a yes runs the spawn on that model and is remembered for this (provider, model, role) in this session; a no or no answer runs nothing. To avoid the ask, spawn on one of the allowed models listed below."}]

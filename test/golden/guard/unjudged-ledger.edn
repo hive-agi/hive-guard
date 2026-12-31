@@ -1,0 +1,6 @@
+{:denied
+ {:unjudged 0, :denied 1, :shadowed 0, :by-rule #:guard{:deny 1}},
+ :shadowed
+ {:unjudged 0, :denied 0, :shadowed 1, :by-rule #:guard{:deny 1}},
+ :unjudged
+ {:unjudged 1, :denied 0, :shadowed 0, :by-rule #:guard{:unjudged 1}}}

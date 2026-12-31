@@ -1,0 +1,50 @@
+{:paths ["src" "resources"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+
+        ;; hive-spi — the guard SPI leaf: GuardEvent / GuardDecision / GuardRule
+        ;; schemas and the three ports. MIT, depends on no concrete component,
+        ;; which is what lets a vendor projection be published on its own.
+        io.github.hive-agi/hive-spi {:mvn/version "1.6.2"}
+
+        ;; hive-addon — IAddon, the protocol this library implements. A real
+        ;; dependency, not a host require: reify resolves a protocol at COMPILE
+        ;; time, so reifying the host's copy makes the jar unloadable wherever
+        ;; hive-mcp is absent. an earlier design decision.
+        io.github.hive-agi/hive-addon {:mvn/version "1.1.16"}
+
+        com.taoensso/timbre {:mvn/version "6.8.0"}
+        cheshire/cheshire {:mvn/version "6.2.1"}
+
+        ;; malli: hive-guard.core.examples validates rule-carried examples.
+        ;; Pinned to what hive-knowledge resolves, so mounting both changes no
+        ;; classpath.
+        metosin/malli {:mvn/version "0.20.4"}
+
+        ;; No hive-shape-bash, hive-logic or hive-system: the parsed-shell and
+        ;; command-group predicates live in the hive-guard-shapes addon,
+        ;; which is not public. hive-guard.script soft-resolves hive-shape-bash.effects and
+        ;; registers nothing where it is absent.
+        }
+ :aliases
+ {:build {:deps {io.github.hive-agi/hive-build {:mvn/version "0.3.7"}}
+          :ns-default hive-build.api
+          :jvm-opts ["-Xmx1g"]}
+  :test {:extra-paths ["test"]
+         :extra-deps {lambdaisland/kaocha {:mvn/version "1.91.1392"}
+                      org.clojure/test.check {:mvn/version "1.1.3"}
+                      io.github.hive-agi/hive-test {:mvn/version "0.6.3"}
+                      ;; the complexity ratchet reads src/ with rewrite-clj
+                      rewrite-clj/rewrite-clj {:mvn/version "1.3.59"}}
+         :main-opts ["-m" "kaocha.runner"]}
+  ;; complexity ratchet (hive-test.ratchet.complexity): `clojure -M:ratchet`
+  ;; lowers the baseline rows, `clojure -M:ratchet --init` writes every live
+  ;; row (first run only)
+  :ratchet {:extra-deps {io.github.hive-agi/hive-test {:mvn/version "0.6.3"}
+                         rewrite-clj/rewrite-clj {:mvn/version "1.3.59"}}
+            :main-opts ["-m" "hive-test.ratchet.complexity"
+                        "--baseline" "test/golden/guard/complexity_baseline.edn"
+                        "--roots" "src"]}
+  ;; :bench: engine parsing/evaluation benchmark; combine with :test for the
+  ;; rule corpus: clojure -J-Xmx1500m -M:test:bench
+  :bench {:extra-paths ["bench"]
+          :main-opts ["-m" "hive-guard.bench.engine"]}}}

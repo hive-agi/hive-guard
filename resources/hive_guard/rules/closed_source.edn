@@ -1,0 +1,39 @@
+;; Closed (proprietary) hive material never lands in an open-source repo.
+;;
+;; CANONICAL COPY for review and tests. What fires is the fenced guard-rule block
+;; in the hive memory entry that states this rule; keep the two identical. The
+;; test suite runs the rule's :rule/examples over THIS file, against a fixture
+;; home (open hive-mcp, closed hive-carto) bound through closed-source/*home*.
+;;
+;;   :guard/no-closed-source-in-open-repo -> :pred/closed-source-leak
+;;                                           (hive-guard.core.pred.closed-source)
+[{:rule/id      :guard/no-closed-source-in-open-repo
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/tool-pattern "(?i)^(write|edit|multiedit)$"
+                 :match/pred :pred/closed-source-leak}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:tool/name "Write"
+                            :tool/input {:file_path "~/PP/hive/hive-mcp/docs/carto.md"
+                                         :content "Call `(hive-carto.scan/run! opts)` to index.\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "~/PP/hive/hive-mcp/src/hive_mcp/x.clj"
+                                         :content ";; SPDX-License-Identifier: LicenseRef-Proprietary\n(ns hive-mcp.x)\n"}}
+                           {:tool/name "Edit"
+                            :tool/input {:file_path "~/PP/hive/hive-mcp/deps.edn"
+                                         :old_string "{}" :new_string "{:deps {io.github.hive-agi/hive-carto {:mvn/version \"1.0.0\"}}}"}}
+                           {:tool/name "MultiEdit"
+                            :tool/input {:file_path "~/PP/hive/hive-mcp/src/hive_mcp/y.clj"
+                                         :edits [{:old_string "a" :new_string "(:require [hive-carto.core :as carto])"}]}}]
+                  :passes [{:tool/name "Write"
+                            :tool/input {:file_path "~/PP/hive/hive-mcp/docs/carto.md"
+                                         :content "hive-mcp works with hive-carto, a separate product.\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "~/PP/hive/hive-carto/src/hive_carto/scan.clj"
+                                         :content ";; SPDX-License-Identifier: LicenseRef-Proprietary\n(ns hive-carto.scan (:require [hive-carto.core :as c]))\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/scratch/notes.md"
+                                         :content "(hive-carto.scan/run! opts)\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "~/PP/hive/hive-mcp/src/hive_mcp/z.clj"
+                                         :content "(ns hive-mcp.z (:require [hive-mcp.core :as core]))\n"}}]}
+  :rule/reason  "that write puts CLOSED (proprietary) hive material into an OPEN-source repo: a qualified closed namespace, a closed Maven coordinate, or the LicenseRef-Proprietary tag. Open repos (by their version.edn licence) must not carry closed code, coordinates or headers; naming a product in prose is fine. If this is a legitimate case (e.g. a documented public integration point), ask the operator for a waiver and cite the exact markers from the refusal detail. A name that is legitimately recurring goes in the open repo's .hive-guard/closed-allow.edn after the operator agrees."}]

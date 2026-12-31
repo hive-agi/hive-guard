@@ -1,0 +1,6 @@
+{:project-id "hive-guard"
+ :parent "hive"
+ :description "Vendor guard projections — IGuardProjection for the agent harnesses that have no repo of their own (:codex, :kimi, :opencode). Published as a plain IAddon under the guard-projection hook namespace; the hive.guard addon in hive-knowledge sweeps and adopts them."
+ :language :clojure
+ :tags ["guard" "projection" "addon" "codex" "kimi" "opencode" "harness" "hooks"]
+ :carto {:source-roots ["src" "test" "resources"]}}

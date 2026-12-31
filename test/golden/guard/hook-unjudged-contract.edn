@@ -1,0 +1,14 @@
+{:every-fail-open
+ {:unjudged 3,
+  :denied 0,
+  :shadowed 0,
+  :unreadable 0,
+  :by-rule #:guard{:unjudged 3}},
+ :nothing
+ {:unjudged 0, :denied 0, :shadowed 0, :unreadable 0, :by-rule {}},
+ :unreadable-payload-only
+ {:unjudged 1,
+  :denied 0,
+  :shadowed 0,
+  :unreadable 0,
+  :by-rule #:guard{:unjudged 1}}}

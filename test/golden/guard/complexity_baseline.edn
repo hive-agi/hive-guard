@@ -1,0 +1,41 @@
+{:since "2026-12-06"
+ :thresholds {:arity 4, :body-loc 48, :cyclomatic 9, :nesting-depth 6, :rebinding 0}
+ :functions
+ {"src/hive_guard/coordinator_idle.clj::enricher" {:nesting-depth 7}
+  "src/hive_guard/core/argv.clj::parse*" {:cyclomatic 15}
+  "src/hive_guard/core/ledger.clj::writer-loop" {:arity 5}
+  "src/hive_guard/core/match.clj::argv-match?" {:cyclomatic 11}
+  "src/hive_guard/core/match.clj::argv-sources" {:cyclomatic 14}
+  "src/hive_guard/core/match.clj::grep-filter" {:cyclomatic 15}
+  "src/hive_guard/core/match.clj::head-requirement" {:cyclomatic 13, :nesting-depth 7}
+  "src/hive_guard/core/match.clj::pipeline-printed-names" {:nesting-depth 8}
+  "src/hive_guard/core/match.clj::pred-live-nrepl-test-or-reload" {:cyclomatic 19, :nesting-depth 7}
+  "src/hive_guard/core/match.clj::pred-unscoped-process-kill" {:cyclomatic 12}
+  "src/hive_guard/core/match.clj::shell-pipelines" {:cyclomatic 18}
+  "src/hive_guard/core/match.clj::source-names" {:cyclomatic 16}
+  "src/hive_guard/core/match.clj::stage-parts" {:cyclomatic 11}
+  "src/hive_guard/core/match.clj::tokenize*" {:cyclomatic 16, :nesting-depth 7}
+  "src/hive_guard/core/pred/closed_source.clj::leaks" {:nesting-depth 8}
+  "src/hive_guard/core/pred/credential_text.clj::text-file?" {:nesting-depth 9}
+  "src/hive_guard/core/pred/secrets.clj::pass-prints-value?" {:cyclomatic 11}
+  "src/hive_guard/core/pred/secrets.clj::store-directory?" {:cyclomatic 10}
+  "src/hive_guard/core/pred/secrets.clj::strip-data-heredocs" {:cyclomatic 21, :nesting-depth 8}
+  "src/hive_guard/core/runtime.clj::gap!" {:arity 5}
+  "src/hive_guard/core/ssh_proof.clj::check-value" {:cyclomatic 14}
+  "src/hive_guard/core/ssh_proof.clj::key-consumer" {:cyclomatic 25}
+  "src/hive_guard/core/ssh_proof.clj::parse-pull" {:cyclomatic 20, :nesting-depth 7}
+  "src/hive_guard/core/ssh_proof.clj::pull-proof" {:cyclomatic 10}
+  "src/hive_guard/idle_wait.clj::segments" {:cyclomatic 13}
+  "src/hive_guard/idle_wait.clj::split-redirects" {:cyclomatic 11}
+  "src/hive_guard/idle_wait.clj::strip-comments" {:cyclomatic 12}
+  "src/hive_guard/idle_wait.clj::strip-wrappers" {:cyclomatic 10}
+  "src/hive_guard/projection/opencode.clj::plugin-source" {:body-loc 61}
+  "src/hive_guard/shell.clj::heredoc-openers" {:cyclomatic 10}
+  "src/hive_guard/shell.clj::split-pipelines*" {:cyclomatic 25}
+  "src/hive_guard/shell.clj::split-step" {:cyclomatic 18}
+  "src/hive_guard/shell.clj::stage-class" {:cyclomatic 10}
+  "src/hive_guard/spawn_model.clj::host-card-model" {:cyclomatic 11}
+  "src/hive_guard/spawn_model/policy.clj::ask-detail" {:cyclomatic 10}
+  "src/hive_guard/spawn_model/policy.clj::policy-why" {:arity 6}
+  "src/hive_guard/spawn_model/policy.clj::spawn-requests" {:cyclomatic 17}
+  "src/hive_guard/spawn_model/policy.clj::special-why" {:arity 5}}}

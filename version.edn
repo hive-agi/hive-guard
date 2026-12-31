@@ -1,0 +1,10 @@
+{:lib      io.github.hive-agi/hive-guard
+ :minor    0
+ :license  {:name "LicenseRef-MITNC-1.1" :url "https://github.com/the-shop/mitnc/blob/v1.1/LICENSE"}
+ :scm-url  "https://github.com/hive-agi/hive-guard"
+ :src-dirs ["src" "resources"]
+
+ ;; A source jar, not an AOT one: the records here
+ ;; implement protocols that hive-spi and hive-addon ship as SOURCE, so an AOT
+ ;; class would hard-reference interfaces that only exist at runtime.
+ :publish  :clojars}

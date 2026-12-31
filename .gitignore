@@ -1,0 +1,9 @@
+.cpcache/
+target/
+out/
+.lsp/.cache/
+.clj-kondo/.cache/
+local.deps.edn
+.clj-kondo/
+.lsp/
+.nrepl-port

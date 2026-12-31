@@ -1,0 +1,46 @@
+;; The guard-rule blocks this library's effect predicates exist for.
+;;
+;; CANONICAL COPY for review and tests. What fires is the fenced guard-rule block
+;; in the hive memory entries that state these rules (memory-source reads only
+;; memory); keep the two identical. The test suite runs every rule's
+;; :rule/examples and the native/hive parity audit over THIS file.
+;;
+;;   :guard/orphan-background-no-timeout -> an earlier design decision
+;;   :guard/long-shell-must-be-async     -> an earlier design decision
+;;     (supersedes :guard/long-bash-must-be-async and
+;;      :guard/long-hive-bash-must-be-async, which split one effect by tool)
+;;   :guard/no-foreground-poll-loop, :guard/no-foreground-long-inline-timeout and
+;;   :guard/no-scratch-python moved to hive-guard-shapes (shell_shapes.edn).
+[{:rule/id      :guard/orphan-background-no-timeout
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/tool-pattern "(?i)^(bash|shell)$"
+                 :match/pred :pred/shell-unbounded-background}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:tool/name "Bash" :tool/input {:command "sleep 600" :run_in_background true}}
+                           {:tool/name "Bash" :tool/input {:command "cd /x && make" :run_in_background true}}
+                           {:tool/name "Bash" :tool/input {:command "nohup sleep 600" :run_in_background true}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "sleep 600 &"}}
+                           {:tool/name "mcp__emacs__bash" :tool/input {:command "make > log 2>&1 &"}}]
+                  :passes [{:tool/name "Bash" :tool/input {:command "timeout 660 sleep 600" :run_in_background true}}
+                           {:tool/name "Bash" :tool/input {:command "cd /x && timeout 600 make 2>&1 | tail -5" :run_in_background true}}
+                           {:tool/name "Bash" :tool/input {:command "timeout 110 bash -c 'until test -f x; do sleep 5; done'" :run_in_background true}}
+                           {:tool/name "Bash" :tool/input {:command "sleep 600"}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "timeout 600 make &"}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "echo 'a & b'"}}]}
+  :rule/reason  "this shell call backgrounds a child that no `timeout` wraps (run_in_background: true, or a trailing `&`). On session interrupt it is re-parented to PID 1 and can run or spin for hours (ADR-0049). Wrap the driven command: `timeout 660 sleep 600`, `timeout 1800 clojure -M:test` (N <= 1800, larger only with justification), and bound every wait loop the same way. Applies to every shell tool alike: Bash, mcp__hive__bash, mcp__emacs__bash."}
+ {:rule/id      :guard/long-shell-must-be-async
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/tool-pattern "(?i)^(bash|shell)$"
+                 :match/pred :pred/shell-long-foreground}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:tool/name "Bash" :tool/input {:command "clojure -M:test" :timeout 600000}}
+                           {:tool/name "Bash" :tool/input {:command "make" :timeout 120001 :run_in_background false}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "clojure -M:test" :timeout_ms 600000}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "make" :timeout_ms "300000"}}]
+                  :passes [{:tool/name "Bash" :tool/input {:command "make" :timeout 120000}}
+                           {:tool/name "Bash" :tool/input {:command "timeout 1800 clojure -M:test" :timeout 600000 :run_in_background true}}
+                           {:tool/name "Bash" :tool/input {:command "ls"}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "ls" :timeout_ms 5000}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "ls"}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "timeout 1700 bash scan.sh" :timeout_ms 1750000 :async true}}]}
+  :rule/reason  "this shell call asks for a timeout above 2 minutes in the FOREGROUND, which blocks the session until it returns (and a hive bash call also stalls every other hive tool queued behind it). Take it off the foreground and keep working: mcp__hive__bash with async: true (the result arrives on a later hive call), or the harness Bash with run_in_background: true, wrapped in `timeout N` (you are re-invoked when it finishes). Never poll it with a foreground sleep."}]

@@ -1,0 +1,5 @@
+;; Present so CI installs Babashka: the hive-build pr-ci action sets bb up only
+;; for a repository that carries a bb.edn. The antigravity tests run the
+;; generated hook script under bb (hive-guard.projection.antigravity-test).
+;; No tasks: the suite itself runs on the JVM through `clojure -M:test`.
+{:paths []}

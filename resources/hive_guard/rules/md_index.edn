@@ -1,0 +1,53 @@
+;; Agent standing-context markdown is an INDEX, never the content.
+;;
+;; CANONICAL COPY for review and tests. What fires is the fenced guard-rule block
+;; in the hive memory entry that states these rules (memory-source reads only
+;; memory); keep the two identical. The test suite runs every rule's
+;; :rule/examples over THIS file.
+;;
+;;   :guard/agent-md-index-only       -> :pred/md-content-write (hive-guard.core.pred.md-index)
+;;   :guard/no-shell-write-to-agent-md -> :pred/shell-writes-path (builtin)
+[{:rule/id      :guard/agent-md-index-only
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/tool-pattern "(?i)^(write|edit|multiedit)$"
+                 :match/input-pattern "(?i)(memory|claude|agents|gemini)(\\.local)?\\.md"
+                 :match/pred :pred/md-content-write}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/proj/MEMORY.md"
+                                         :content "- [Auth](auth.md) - token flow\nThe DB listens on 5432 and the user prefers tabs.\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/proj/CLAUDE.md"
+                                         :content "# Project\n\nAlways run the tests before a commit.\n"}}
+                           {:tool/name "Edit"
+                            :tool/input {:file_path "/nonexistent/proj/AGENTS.md"
+                                         :old_string "x" :new_string "```bash\nmake test\n```"}}
+                           {:tool/name "MultiEdit"
+                            :tool/input {:file_path "/nonexistent/.claude/memory/MEMORY.md"
+                                         :edits [{:old_string "a" :new_string "- a plain bullet with no pointer at all"}]}}]
+                  :passes [{:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/proj/MEMORY.md"
+                                         :content "# Index\n\n- [Auth flow](auth.md) - token expiry\n- [[deploy-steps]]\n- Resume: `memory query tags=[\"resume-state\"]`\n- 20260529133309-1805d6d4 carto-first\n"}}
+                           {:tool/name "Edit"
+                            :tool/input {:file_path "/nonexistent/proj/CLAUDE.md"
+                                         :old_string "x" :new_string "- Boot: `project command=\"workflow catchup\"`"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/proj/README.md"
+                                         :content "Prose is fine in a README.\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/proj/docs/memory.markdown"
+                                         :content "Not an agent context file.\n"}}]}
+  :rule/reason  "MEMORY.md, CLAUDE.md, AGENTS.md and GEMINI.md are loaded into every session, so they hold ONLY one-line index pointers, never the content itself. Every added line must be blank, a short heading, or a one-line bullet carrying a pointer: [title](file.md), [[slug]], a hive memory id, or a `command` that fetches it. Put the content in hive memory (`memory add`) or its own file, then add the one-line pointer here."}
+
+ {:rule/id      :guard/no-shell-write-to-agent-md
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/tool-pattern "(?i)^(bash|shell)$"
+                 :match/input-pattern "(?i)(memory|claude|agents|gemini)(\\.local)?\\.md"
+                 :match/pred :pred/shell-writes-path
+                 :match/writes-path "(?i)(MEMORY|AGENTS|GEMINI|CLAUDE|CLAUDE\\.local)\\.md$"}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:tool/name "Bash" :tool/input {:command "echo 'the db is on 5432' >> MEMORY.md"}}
+                           {:tool/name "mcp__hive__bash" :tool/input {:command "cat notes.txt > proj/AGENTS.md"}}]
+                  :passes [{:tool/name "Bash" :tool/input {:command "wc -l MEMORY.md"}}
+                           {:tool/name "Bash" :tool/input {:command "echo hi > README.md"}}]}
+  :rule/reason  "that writes an agent context markdown file (MEMORY.md, CLAUDE.md, AGENTS.md, GEMINI.md) from the shell, where its lines cannot be judged. Use Write or Edit, which the index-only guard checks line by line."}]

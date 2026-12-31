@@ -1,0 +1,86 @@
+;; Tool hygiene for hive-agent lings.
+;;
+;; CANONICAL COPY for review and tests. What fires is the fenced guard-rule
+;; block of the hive memory entry that states these rules (memory-source reads
+;; only memory); keep the two identical. The operator publishes the entry after
+;; review.
+;;
+;; SCOPE: lings only. Every predicate checks `:agent/kind :ling`, which
+;; hive-knowledge's scope enricher resolves from a transport-stamped identity,
+;; and every rule also names `:rule/agent-kinds #{:ling}` for hosts whose
+;; hive-spi honours it. A coordinator's or the operator's Claude Code session
+;; has no :ling kind and is never judged by these rules. hive-agent's guard
+;; gate must hand the ling id as :caller-id (hive-agent PR on branch
+;; guard-ling-hygiene); with only :agent-id it arrives as a model claim and
+;; resolves to no kind, so nothing here fires.
+;;
+;; Tool names: hive-agent lings call bash, edit, file_write, write_file,
+;; read_file and fs; Claude Code names are listed too so the pattern is
+;; uniform, but the predicates refuse every non-ling event.
+[{:rule/id      :guard/ling-no-shell-file-read
+  :rule/phases  #{:pre-tool}
+  :rule/agent-kinds #{:ling}
+  :rule/match   {:match/tool-pattern "(?i)^(bash|shell|mcp__hive__bash)$"
+                 :match/pred :pred/ling-shell-file-read}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:agent/kind :ling :tool/name "bash" :tool/input {:command "cat src/a.clj"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "cd /w/repo && sed -n 40,80p src/a/core.clj"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "head -50 README.md"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "grep -rn defn src | head -20"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "rg foo"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "find src -name '*.clj'"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "ls src/hive_guard"}}]
+                  :passes [{:agent/kind :ling :tool/name "bash" :tool/input {:command "clojure -M:test 2>&1 | tail -25"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "kubectl logs pod-x | grep ERROR"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "cat /proc/meminfo"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "wc -l README.md"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "cat a.md > b.md"}}
+                           {:agent/kind :coordinator :tool/name "bash" :tool/input {:command "cat src/a.clj"}}
+                           {:tool/name "Bash" :tool/input {:command "cat src/a.clj"}}]}
+  :rule/reason  "a ling read, searched or listed files through the shell (cat, head, tail, sed -n, nl, less, grep/rg over paths, find, ls). Use the tool that reads them: Clojure source by form with read_form file=<f> name=<fn> (or `code` command=\"carto read-form\"), by line range with `code` command=\"carto read-file\" file=<f> start-line=<a> end-line=<b> mode=raw; any other file with fs command=read path=<f> offset=<n> limit=<n>; a search with carto_search query=<q> for code or fs command=grep pattern=<re> path=<dir>; a listing with fs command=glob pattern=<glob> path=<dir>. Shell stays right for a command's own output (`make 2>&1 | tail -25`) and for /proc, /sys, /dev."}
+
+ {:rule/id      :guard/ling-no-raw-clojure-edit
+  :rule/phases  #{:pre-tool}
+  :rule/agent-kinds #{:ling}
+  :rule/match   {:match/tool-pattern "(?i)^(edit|file_write|write_file|fs|write|mcp__hive__fs)$"
+                 :match/pred :pred/ling-raw-clojure-edit}
+  :rule/verdict :deny
+  :rule/examples {:fires  [{:agent/kind :ling :carto/loaded? true :file/exists? true :file/parses? true :tool/name "edit" :tool/input {:file_path "/w/repo/src/a/core.clj" :old_string "a" :new_string "b"}}
+                           {:agent/kind :ling :carto/loaded? true :file/exists? true :file/parses? true :tool/name "file_write" :tool/input {:path "/w/repo/src/a/core.cljc" :content "(ns x)"}}
+                           {:agent/kind :ling :carto/loaded? true :file/exists? true :file/parses? true :tool/name "fs" :tool/input {:command "write" :path "/w/repo/bin/run.bb" :content "(ns x)"}}]
+                  :passes [{:agent/kind :ling :carto/loaded? true :file/exists? false :file/parses? false :tool/name "file_write" :tool/input {:path "/w/repo/src/a/new.clj" :content "(ns x)"}}
+                           {:agent/kind :ling :carto/loaded? true :file/exists? true :file/parses? false :tool/name "edit" :tool/input {:file_path "/w/repo/src/a/broken.clj" :old_string "((" :new_string "("}}
+                           {:agent/kind :ling :carto/loaded? false :file/exists? true :file/parses? true :tool/name "edit" :tool/input {:file_path "/w/repo/src/a/core.clj" :old_string "a" :new_string "b"}}
+                           {:agent/kind :ling :carto/loaded? true :file/exists? true :file/parses? true :tool/name "edit" :tool/input {:file_path "/w/repo/README.md" :old_string "a" :new_string "b"}}
+                           {:agent/kind :ling :carto/loaded? true :file/exists? true :file/parses? true :tool/name "fs" :tool/input {:command "read" :path "/w/repo/src/a/core.clj"}}
+                           {:agent/kind :coordinator :carto/loaded? true :file/exists? true :file/parses? true :tool/name "edit" :tool/input {:file_path "/w/repo/src/a/core.clj" :old_string "a" :new_string "b"}}]}
+  :rule/reason  "a ling edited or overwrote an existing Clojure source (clj, cljs, cljc, bb) with a raw file tool while carto is loaded. A text edit leaves carto's index describing code that is gone. Edit by form: write_form file=<f> name=<fn> new_body=<form> replaces a definition, insert_form file=<f> new_body=<form> after=<fn> adds one, delete_form file=<f> name=<fn> removes one, ns_edit file=<f> op=add-require ns=<ns> as=<alias> changes the ns form (the same verbs as `code` command=\"carto write-form|insert-form|delete-form|ns-edit\"); several forms at once go through `code` command=\"carto refactor-tx\", a pattern rewrite through `code` command=\"carto rewrite\". A NEW file is not refused (carto create-file), nor a file the reader cannot parse, so a broken file can still be repaired by text."}
+
+ {:rule/id      :guard/ling-shell-leading-cd
+  :rule/phases  #{:pre-tool}
+  :rule/agent-kinds #{:ling}
+  :rule/match   {:match/tool-pattern "(?i)^(bash|shell|mcp__hive__bash)$"
+                 :match/pred :pred/ling-shell-leading-cd}
+  :rule/verdict :warn
+  :rule/examples {:fires  [{:agent/kind :ling :tool/name "bash" :tool/input {:command "cd /w/repo && clojure -M:test"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "cd /w/repo; make"}}]
+                  :passes [{:agent/kind :ling :tool/name "bash" :tool/input {:command "clojure -M:test"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "make -C /w/repo"}}
+                           {:agent/kind :coordinator :tool/name "bash" :tool/input {:command "cd /w/repo && make"}}]}
+  :rule/reason  "this shell call starts with `cd <dir> &&`. Your bash tool already runs in your working directory; for another directory pass it as bash cwd=<dir> (once hive-agent's bash takes cwd) or use the tool's own directory flag (`git -C <dir>`, `make -C <dir>`, `clojure -Sdeps` from the repo via cwd). For files and git there are tools: fs read/grep/glob, read_form, git directory=<repo>. This is a warning; it becomes a refusal once bash takes cwd."}
+
+ {:rule/id      :guard/ling-shell-git-covered
+  :rule/phases  #{:pre-tool}
+  :rule/agent-kinds #{:ling}
+  :rule/match   {:match/tool-pattern "(?i)^(bash|shell|mcp__hive__bash)$"
+                 :match/input-pattern "\\bgit\\b"
+                 :match/pred :pred/ling-shell-git-covered}
+  :rule/verdict :warn
+  :rule/examples {:fires  [{:agent/kind :ling :tool/name "bash" :tool/input {:command "git status"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "git -C /w/repo diff --stat"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "cd /w/repo && git add src/a.clj && git commit -m x"}}]
+                  :passes [{:agent/kind :ling :tool/name "bash" :tool/input {:command "git rev-parse HEAD"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "git fetch gitea staging"}}
+                           {:agent/kind :ling :tool/name "bash" :tool/input {:command "echo 'git status'"}}
+                           {:agent/kind :coordinator :tool/name "bash" :tool/input {:command "git status"}}]}
+  :rule/reason  "this shell call runs a git verb the git tool covers. Use git command=status|diff|log|branches|stage|commit|push directory=<repo> (stage and commit take files=[...]; commit takes message=...), and for a worktree `carto` command=worktree-enter repo=<repo> branch=<b> base=staging. The git tool attributes the call, scopes it to your repo and keeps the operator's view of the swarm complete. This is a warning; verbs the git tool lacks (rev-parse, fetch, merge-base) stay on the shell."}]

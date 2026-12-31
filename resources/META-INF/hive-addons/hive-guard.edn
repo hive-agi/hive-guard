@@ -1,0 +1,10 @@
+{:addon/id           "hive.guard.projections"
+ :addon/kind         :library
+ :addon/type         :native
+ :addon/init-ns      "hive-guard.addon"
+ :addon/init-fn      "addon-ctor"
+ :addon/capabilities #{:health-reporting}
+ :addon/description  "Vendor guard projections — IGuardProjection for :codex, :kimi and :opencode. Published under the guard-projection hook namespace; the hive.guard addon sweeps and adopts them."
+ :addon/maturity     :experimental
+ :addon/trust-class  :foss
+ :addon/license      "LicenseRef-MITNC-1.1"}

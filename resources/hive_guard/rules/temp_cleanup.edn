@@ -1,0 +1,47 @@
+;; Temp directories and files are deleted by the code that makes them.
+;;
+;; CANONICAL COPY for review and tests. What fires is the fenced guard-rule block
+;; in the hive memory entry that states this rule; keep the two identical. The
+;; test suite runs the rule's :rule/examples over THIS file.
+;;
+;;   :guard/temp-without-cleanup -> :pred/temp-without-cleanup
+;;                                  (hive-guard.core.pred.temp-cleanup)
+;;
+;; Incident, 2026-12-16: /tmp is a tmpfs on the operator's machine. It held
+;; 14,938 leaked `hive-domain-*` test directories (2.6 GB of RAM), each made by
+;; `Files/createTempDirectory` in a test helper that never deleted it.
+[{:rule/id      :guard/temp-without-cleanup
+  :rule/phases  #{:pre-tool}
+  :rule/match   {:match/tool-pattern "(?i)^(write|edit|multiedit|file_write|write_file|fs|mcp__hive__fs|mcp__hive__code)$"
+                 :match/pred :pred/temp-without-cleanup}
+  :rule/verdict :warn
+  :rule/examples {:fires  [{:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/test/a/core_test.clj"
+                                         :content "(defn- temp-dir [] (.toFile (Files/createTempDirectory \"a\" (make-array FileAttribute 0))))\n"}}
+                           {:tool/name "Edit"
+                            :tool/input {:file_path "/nonexistent/repo/src/a/b.py"
+                                         :old_string "x = 1" :new_string "d = tempfile.mkdtemp()"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/bin/run.sh"
+                                         :content "dir=$(mktemp -d)\nmake -C \"$dir\"\n"}}
+                           {:tool/name "mcp__hive__code"
+                            :tool/input {:command "carto insert-form" :file "/nonexistent/repo/test/a/x_test.clj"
+                                         :new_body "(defn- scratch [] (fs/create-temp-dir))"}}]
+                  :passes [{:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/test/a/core_test.clj"
+                                         :content "(let [d (Files/createTempDirectory \"a\" (make-array FileAttribute 0))]\n  (try (f d) (finally (fs/delete-tree d))))\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/test/a/core_test.clj"
+                                         :content "(fs/with-temp-dir [d {}] (f d))\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/bin/run.sh"
+                                         :content "dir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/README.md"
+                                         :content "Tests call Files/createTempDirectory.\n"}}
+                           {:tool/name "Write"
+                            :tool/input {:file_path "/nonexistent/repo/src/a/core.clj"
+                                         :content "(ns a.core)\n"}}
+                           {:tool/name "mcp__hive__code"
+                            :tool/input {:command "carto read-file" :file "/nonexistent/repo/test/a/x_test.clj"}}]}
+  :rule/reason  "this write adds code that creates a temp directory or file (Files/createTempDirectory, File/createTempFile, fs/create-temp-dir, mkdtemp, mktemp, os.MkdirTemp), and nothing in the file deletes one. /tmp is a tmpfs here: every leaked temp dir is RAM until reboot (2026-12-16: 14,938 hive-domain test dirs, 2.6 GB). Delete it where you make it: Clojure `(try (f d) (finally (fs/delete-tree d)))`, `fs/with-temp-dir`, or a clojure.test fixture that deletes it; Python `tempfile.TemporaryDirectory()`; Go `t.TempDir()`; shell `trap 'rm -rf \"$dir\"' EXIT`. This is a warning: if something else owns the cleanup, say where."}]

@@ -1,0 +1,10 @@
+{:apply-patch
+ {:diff
+  "--- a/w/src/a.clj\n+++ b/w/src/a.clj\n@@ -3,1 +3,1 @@\n-  (let [y (inc x)]\n+  (let [y (inc x) z y]",
+  :truncated? false,
+  :files ["/w/src/a.clj"]},
+ :claude-edit
+ {:diff
+  "--- a/w/src/a.clj\n+++ b/w/src/a.clj\n@@ -3,1 +3,1 @@\n-  (let [y (inc x)]\n+  (let [y (dec x)]",
+  :truncated? false,
+  :files ["/w/src/a.clj"]}}
