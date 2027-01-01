@@ -2,6 +2,15 @@
 
 # hive-guard
 
+<!-- hive-badges -->
+
+[![Clojars Project](https://img.shields.io/clojars/v/io.github.hive-agi/hive-guard.svg)](https://clojars.org/io.github.hive-agi/hive-guard)
+[![cljdoc](https://cljdoc.org/badge/io.github.hive-agi/hive-guard)](https://cljdoc.org/d/io.github.hive-agi/hive-guard/CURRENT)
+[![CI](https://github.com/hive-agi/hive-guard/actions/workflows/staging-gate.yml/badge.svg)](https://github.com/hive-agi/hive-guard/actions/workflows/staging-gate.yml)
+[![License: MIT + No Capture License 1.1](https://img.shields.io/badge/License-MITNC--1.1-blue.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+<!-- /hive-badges -->
+
 Vendor **guard projections** — one `IGuardProjection` per agent harness that has
 no repo of its own.
 
